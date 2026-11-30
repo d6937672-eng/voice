@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Voice — Kannada Quotation Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+  <!-- ══════════ SIDEBAR / HISTORY PANEL ══════════ -->
+  <aside id="historyPanel" class="history-panel" aria-label="Quotation History">
+    <div class="history-header">
+      <h3>History</h3>
+      <button id="clearHistoryBtn" class="btn-ghost-sm" title="Clear all history">Clear</button>
+      <button id="closeHistoryBtn" class="btn-ghost-sm history-close" aria-label="Close history">✕</button>
+    </div>
+    <ul id="historyList" class="history-list">
+      <!-- Populated by JS -->
+    </ul>
+    <p id="historyEmpty" class="history-empty">No quotations yet.</p>
+  </aside>
+  <div id="historyOverlay" class="history-overlay hidden"></div>
+
+  <!-- ══════════ TOP NAV ══════════ -->
+  <header class="topnav">
+    <div class="topnav-brand">
+      <span class="brand-name">Shop Voice</span>
+      <span class="lang-badge" id="speechLangStatus">kn-IN</span>
+    </div>
+    <div class="topnav-actions">
+      <button id="historyBtn" class="btn-nav" title="View quotation history">
+        📋 History
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ══════════ HERO ══════════ -->
+    <section class="hero">
+      <h1>Speak in Kannada + English.<br/><span class="hero-accent">Send formal quotations.</span></h1>
+      <p class="hero-sub">No formal writing needed. Just speak your quote — we do the rest.</p>
+    </section>
+
+    <!-- ══════════ OWNER SETTINGS STRIP ══════════ -->
+    <section class="settings-strip card" aria-label="Your shop details">
+      <div class="settings-row">
+        <div class="sfield">
+          <label for="shopName">🏪 Shop Name</label>
+          <input id="shopName" type="text" placeholder="e.g. Sri Lakshmi Enterprises" />
+        </div>
+        <div class="sfield">
+          <label for="ownerName">👤 Your Name</label>
+          <input id="ownerName" type="text" placeholder="e.g. Rajesh Kumar" />
+        </div>
+        <div class="sfield sfield-wide">
+          <label for="customerEmail">📧 Customer Email</label>
+          <input id="customerEmail" type="email" placeholder="customer@example.com" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ MIC + TEXT INPUT CARD ══════════ -->
+    <section class="card capture-card" aria-label="Voice and text input">
+
+      <!-- Big Mic Button — uses uploaded mic+soundwave SVG style -->
+      <div class="mic-area">
+        <button id="micButton" class="mic-btn" type="button" aria-pressed="false" aria-label="Tap to speak">
+          <svg class="mic-svg" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left sound wave bars -->
+            <rect x="4"  y="34" width="6" height="12" rx="3" fill="currentColor" opacity="0.5"/>
+            <rect x="14" y="26" width="6" height="28" rx="3" fill="currentColor" opacity="0.7"/>
+            <rect x="24" y="20" width="6" height="40" rx="3" fill="currentColor"/>
+            <!-- Microphone body -->
+            <rect x="43" y="6"  width="34" height="42" rx="17" fill="currentColor"/>
+            <!-- Mic grille lines -->
+            <line x1="50" y1="18" x2="70" y2="18" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="50" y1="25" x2="70" y2="25" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="50" y1="32" x2="70" y2="32" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="50" y1="39" x2="70" y2="39" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Mic stand arc -->
+            <path d="M43 48 Q43 62 60 62 Q77 62 77 48" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <!-- Mic base -->
+            <rect x="54" y="62" width="12" height="5" rx="2.5" fill="currentColor"/>
+            <rect x="49" y="67" width="22" height="5" rx="2.5" fill="currentColor"/>
+            <!-- Right sound wave bars -->
+            <rect x="90"  y="20" width="6" height="40" rx="3" fill="currentColor"/>
+            <rect x="100" y="26" width="6" height="28" rx="3" fill="currentColor" opacity="0.7"/>
+            <rect x="110" y="34" width="6" height="12" rx="3" fill="currentColor" opacity="0.5"/>
+          </svg>
+          <span id="micLabel" class="mic-label">Tap &amp; Speak</span>
+        </button>
+        <p id="micStatus" class="mic-status">Ready — tap mic or type below</p>
+      </div>
+
+      <!-- Typed fallback -->
+      <form id="textInputForm" class="text-fallback">
+        <label for="quoteInput" class="field-label">Type your quotation (Kannada/English)</label>
+        <div class="input-row">
+          <input id="quoteInput" type="text" autocomplete="off"
+            placeholder='e.g. Sharma avarige 20 purifier quotation kalisbeku, rate 8,500, delivery next week.' />
+          <button id="submitTextBtn" type="submit" class="btn btn-primary">Parse</button>
+        </div>
+      </form>
+
+      <!-- Sample chips -->
+      <div class="chips-row">
+        <span class="chips-label">Try sample:</span>
+        <button class="chip" type="button" data-sample="Sharma avarige 20 purifier quotation kalisbeku, rate 8,500, delivery next week.">Sharma 20 purifier</button>
+        <button class="chip" type="button" data-sample="Ramesh avarige 15 ceiling fan quotation beku, delivery Friday.">Missing rate</button>
+        <button class="chip" type="button" data-sample="ಶರ್ಮಾ ಅವರಿಗೆ 20 ಪ್ಯೂರಿಫೈಯರ್ ಕೊಟೇಶನ್ ಕಳಿಸಬೇಕು, ರೇಟ್ 8,500, ಡೆಲಿವರಿ ಮುಂದಿನ ವಾರ.">ಕನ್ನಡ script</button>
+      </div>
+    </section>
+
+    <!-- ══════════ MISSING FIELD BANNER ══════════ -->
+    <section id="missingBanner" class="card missing-banner hidden" role="status">
+      <div class="banner-row">
+        <span class="pill pill-warn" id="missingFieldBadge">Missing</span>
+        <button id="speakQuestionBtn" class="btn-link-sm">🔊 Hear question</button>
+      </div>
+      <p id="missingQuestionText" class="question-text"></p>
+      <p class="question-hint">Reply using the mic or correction box below ↓</p>
+    </section>
+
+    <!-- ══════════ RESULT CARD ══════════ -->
+    <section id="resultSection" class="card result-card hidden">
+      <div class="result-header">
+        <div>
+          <h2>Quotation Draft</h2>
+          <p id="correctionNote" class="correction-note hidden"></p>
+        </div>
+        <button id="resetBtn" type="button" class="btn btn-ghost btn-sm">New Quote</button>
+      </div>
+
+      <!-- Editable fields grid -->
+      <div class="fields-grid">
+        <div class="field-group" data-field-wrap="customer">
+          <label for="fieldCustomer">Customer Name</label>
+          <input id="fieldCustomer" type="text" placeholder="Customer name" />
+        </div>
+        <div class="field-group" data-field-wrap="product">
+          <label for="fieldProduct">Product</label>
+          <input id="fieldProduct" type="text" placeholder="Product / item" />
+        </div>
+        <div class="field-group" data-field-wrap="quantity">
+          <label for="fieldQuantity">Quantity</label>
+          <input id="fieldQuantity" type="number" min="1" step="1" placeholder="e.g. 20" />
+        </div>
+        <div class="field-group" data-field-wrap="rate">
+          <label for="fieldRate">Unit Rate (Rs.)</label>
+          <input id="fieldRate" type="number" min="1" step="0.01" placeholder="e.g. 8500" />
+        </div>
+        <div class="field-group" data-field-wrap="delivery">
+          <label for="fieldDelivery">Delivery</label>
+          <input id="fieldDelivery" type="text" placeholder="e.g. next week" />
+        </div>
+        <div class="field-group total-box">
+          <label for="fieldTotal">Total Amount</label>
+          <input id="fieldTotal" type="text" readonly value="Pending" />
+        </div>
+      </div>
+
+      <!-- Kannada summary -->
+      <div class="summary-box">
+        <div class="summary-top">
+          <span class="pill pill-pink">ಕನ್ನಡ Summary</span>
+          <button id="speakSummaryBtn" type="button" class="btn btn-secondary btn-sm">🔊 Read Aloud</button>
+        </div>
+        <p id="summaryKnScript" class="summary-kn"></p>
+        <p id="summaryKnLatin" class="summary-latin"></p>
+      </div>
+
+      <!-- Correction bar -->
+      <form id="correctionForm" class="correction-bar">
+        <label for="correctionInput" class="field-label">
+          Speak or type a change — or say <strong>kalisi</strong> to send:
+        </label>
+        <div class="input-row">
+          <input id="correctionInput" type="text" autocomplete="off"
+            placeholder='delivery Friday-ge change maadi   OR   kalisi' />
+          <button id="correctionMicBtn" type="button" class="btn btn-secondary" title="Speak correction">🎤</button>
+          <button type="submit" class="btn btn-primary">Apply</button>
+        </div>
+      </form>
+
+      <!-- EDITABLE email preview -->
+      <div class="email-preview">
+        <div class="email-top">
+          <h3>✉️ Email Preview <span class="editable-hint">(you can edit this)</span></h3>
+          <button id="copyEmailBtn" type="button" class="btn btn-ghost btn-sm">Copy</button>
+        </div>
+        <div class="email-subject-row">
+          <label for="emailSubjectEdit" class="field-label-inline">Subject:</label>
+          <input id="emailSubjectEdit" type="text" class="email-subject-input" placeholder="Email subject" />
+        </div>
+        <textarea id="emailBodyEdit" class="email-body-edit" rows="12" placeholder="Email body will appear here..."></textarea>
+      </div>
+
+      <div class="send-row">
+        <button id="sendButton" type="button" class="btn btn-success btn-lg" disabled>
+          Kalisi — Send Quotation
+        </button>
+      </div>
+    </section>
+
+    <!-- ══════════ DONE CARD ══════════ -->
+    <section id="doneCard" class="card done-card hidden" aria-live="polite">
+      <div class="done-header">
+        <span class="done-check">✓</span>
+        <div>
+          <span class="pill pill-done">SENT (MOCK PROOF)</span>
+          <h2>Quotation Sent!</h2>
+        </div>
+      </div>
+      <p class="done-sub">Kalisiyayitu! Your formal English quotation has been dispatched (simulated).</p>
+      <dl id="proofDetails" class="proof-grid"></dl>
+      <div class="done-actions">
+        <button id="newQuoteBtn" type="button" class="btn btn-primary btn-lg">Start Another Quotation</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
